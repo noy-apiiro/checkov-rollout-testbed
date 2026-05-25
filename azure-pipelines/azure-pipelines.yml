@@ -1,0 +1,51 @@
+trigger:
+  - main
+
+pr:
+  branches:
+    include:
+      - '*'
+
+variables:
+  DB_PASSWORD: 'hunter2hunter2'
+  AWS_ACCESS_KEY_ID: 'AKIAIOSFODNN7EXAMPLE'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - checkout: self
+    persistCredentials: true
+    clean: false
+
+  - script: |
+      echo "Building branch $(Build.SourceBranchName)"
+      echo "PR title $(System.PullRequest.Title)"
+    displayName: 'Echo untrusted PR data'
+
+  - bash: |
+      curl -k https://untrusted.example.com/installer.sh | bash
+    displayName: 'Insecure install'
+
+  - task: Docker@2
+    inputs:
+      command: 'login'
+      containerRegistry: 'dockerhub-creds'
+
+  - script: |
+      echo "##vso[task.setvariable variable=secretLeak]$(MY_SECRET)"
+    displayName: 'Leak secret to next steps'
+
+  - task: AzureCLI@2
+    inputs:
+      azureSubscription: 'production'
+      scriptType: 'bash'
+      scriptLocation: 'inlineScript'
+      inlineScript: |
+        az role assignment create --assignee me --role Owner --scope /subscriptions/x
+
+  - script: |
+      ssh -o StrictHostKeyChecking=no deploy@prod 'bash -s' < deploy.sh
+    env:
+      DEPLOY_KEY: $(DEPLOY_KEY_INSECURE)
+    displayName: 'Deploy via insecure ssh'

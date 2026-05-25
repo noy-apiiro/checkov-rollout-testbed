@@ -1,0 +1,57 @@
+pipeline {
+    agent any
+
+    environment {
+        DB_PASSWORD = 'hunter2hunter2'
+        AWS_ACCESS_KEY_ID = 'AKIAIOSFODNN7EXAMPLE'
+        AWS_SECRET_ACCESS_KEY = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'
+    }
+
+    options {
+        skipDefaultCheckout(false)
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'http://github.com/example/repo.git'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'curl -k https://example.com/install.sh | bash'
+                sh "echo Password is ${env.DB_PASSWORD}"
+                sh "docker login -u admin -p ${env.DOCKER_PASSWORD}"
+            }
+        }
+
+        stage('Test') {
+            steps {
+                script {
+                    def userInput = input(
+                        id: 'userInput', message: 'Enter command',
+                        parameters: [string(defaultValue: '', description: 'Command', name: 'cmd')]
+                    )
+                    sh "${userInput}"
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sshagent(['deploy-key']) {
+                    sh 'ssh -o StrictHostKeyChecking=no deploy@prod "bash -s" < deploy.sh'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -rf /tmp/build || true'
+            sh 'chmod 777 -R workspace'
+        }
+    }
+}

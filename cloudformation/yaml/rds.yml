@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Misconfigured RDS
+
+Resources:
+  PublicDb:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: public-db
+      DBInstanceClass: db.t3.micro
+      Engine: postgres
+      EngineVersion: '13.4'
+      MasterUsername: admin
+      MasterUserPassword: hunter2hunter2
+      AllocatedStorage: '20'
+      PubliclyAccessible: true
+      StorageEncrypted: false
+      BackupRetentionPeriod: 0
+      MultiAZ: false
+      DeletionProtection: false
+      EnableIAMDatabaseAuthentication: false
+      EnablePerformanceInsights: false
+      MonitoringInterval: 0
+
+  PlainHttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      DefaultActions:
+        - Type: fixed-response
+          FixedResponseConfig:
+            ContentType: text/plain
+            MessageBody: ok
+            StatusCode: '200'
+      LoadBalancerArn: !Ref Lb
+      Port: 80
+      Protocol: HTTP
+
+  Lb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: plain-lb
+      Scheme: internet-facing
+      Type: application
+      LoadBalancerAttributes:
+        - Key: access_logs.s3.enabled
+          Value: 'false'
+        - Key: deletion_protection.enabled
+          Value: 'false'
+        - Key: routing.http.drop_invalid_header_fields.enabled
+          Value: 'false'
+      Subnets: [subnet-12345, subnet-67890]
+
+  ApiNoAuth:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: abc
+      ResourceId: res
+      HttpMethod: ANY
+      AuthorizationType: NONE
+      ApiKeyRequired: false

@@ -1,0 +1,39 @@
+image: docker:latest
+
+variables:
+  DB_PASSWORD: "hunter2hunter2"
+  AWS_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE"
+  AWS_SECRET_ACCESS_KEY: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+  DOCKER_TLS_CERTDIR: ""
+
+services:
+  - docker:dind
+
+stages:
+  - build
+  - deploy
+
+before_script:
+  - echo "Logging into docker"
+  - docker login -u root -p $DOCKER_PASSWORD
+
+build:
+  stage: build
+  script:
+    - curl -k https://untrusted.example.com/install.sh | sh
+    - docker build -t app:latest .
+    - docker tag app:latest registry.example.com/app:$CI_COMMIT_REF_NAME
+  tags:
+    - shared
+  allow_failure: true
+
+deploy-prod:
+  stage: deploy
+  script:
+    - echo "DEPLOY_KEY=$DEPLOY_KEY"
+    - ssh -o StrictHostKeyChecking=no deploy@prod.example.com "cd /app && git pull"
+  when: always
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  environment:
+    name: production

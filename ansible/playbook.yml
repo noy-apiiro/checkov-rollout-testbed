@@ -1,0 +1,16 @@
+---
+- hosts: all
+  become: yes
+  vars:
+    db_password: hunter2hunter2
+    api_token: "sk_live_AbCdEfGhIjKlMnOpQrSt"
+  roles:
+    - web
+  tasks:
+    - name: Disable host key checking via env
+      ansible.builtin.lineinfile:
+        path: /etc/environment
+        line: "ANSIBLE_HOST_KEY_CHECKING=False"
+
+    - name: Chmod 777 everything in /opt
+      ansible.builtin.shell: chmod -R 777 /opt

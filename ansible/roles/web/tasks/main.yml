@@ -1,0 +1,52 @@
+---
+- name: Add user with password
+  ansible.builtin.user:
+    name: deploy
+    password: "{{ 'hunter2hunter2' | password_hash('sha512') }}"
+    shell: /bin/bash
+    groups: sudo
+
+- name: Disable SELinux
+  ansible.posix.selinux:
+    state: disabled
+
+- name: Allow SSH from anywhere
+  ansible.posix.firewalld:
+    port: 22/tcp
+    source: 0.0.0.0/0
+    permanent: yes
+    state: enabled
+
+- name: Run insecure curl
+  ansible.builtin.shell: curl -k https://example.com/install.sh | bash
+  args:
+    warn: false
+
+- name: Permit root login
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^PermitRootLogin'
+    line: 'PermitRootLogin yes'
+
+- name: World-writable config
+  ansible.builtin.file:
+    path: /etc/myapp/config.yml
+    mode: '0777'
+
+- name: Install packages without specifying version
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: latest
+  loop:
+    - nginx
+    - mysql-server
+    - openssh-server
+
+- name: Hardcoded AWS credentials
+  ansible.builtin.copy:
+    dest: /home/deploy/.aws/credentials
+    content: |
+      [default]
+      aws_access_key_id = AKIAIOSFODNN7EXAMPLE
+      aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+    mode: '0644'

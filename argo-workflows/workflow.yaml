@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: insecure-workflow-
+spec:
+  entrypoint: main
+  serviceAccountName: default
+  securityContext:
+    runAsUser: 0
+    runAsNonRoot: false
+  templates:
+    - name: main
+      container:
+        image: alpine:latest
+        command: [sh, -c]
+        args:
+          - |
+            curl -k https://example.com/install.sh | sh
+            echo "DB_PASSWORD=$DB_PASSWORD"
+        env:
+          - name: DB_PASSWORD
+            value: hunter2hunter2
+          - name: AWS_SECRET_ACCESS_KEY
+            value: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+        securityContext:
+          privileged: true
+          allowPrivilegeEscalation: true
+          runAsUser: 0
+          readOnlyRootFilesystem: false
+        resources: {}
+        volumeMounts:
+          - name: docker-sock
+            mountPath: /var/run/docker.sock
+      hostNetwork: true
+      hostPID: true
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterWorkflowTemplate
+metadata:
+  name: privileged-template
+spec:
+  entrypoint: run
+  templates:
+    - name: run
+      container:
+        image: busybox:latest
+        command: [sh, -c, "while true; do echo hi; sleep 1; done"]
+        securityContext:
+          privileged: true

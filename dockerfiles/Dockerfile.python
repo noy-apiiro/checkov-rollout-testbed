@@ -1,0 +1,19 @@
+FROM python:3.9
+
+WORKDIR /app
+
+COPY . /app
+
+RUN pip install --upgrade pip
+RUN pip install -r requirements.txt --trusted-host pypi.org
+
+ENV FLASK_ENV=development
+ENV SECRET_KEY="dev-secret-please-replace"
+ENV DATABASE_URL="postgres://admin:hunter2@db/app"
+
+EXPOSE 5000
+EXPOSE 22
+
+USER 0
+
+CMD ["python", "app.py"]

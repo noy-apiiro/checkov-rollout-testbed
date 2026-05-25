@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions: write-all
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: Login to Docker Hub (creds in env)
+        run: docker login -u admin -p hunter2hunter2
+      - name: Build and push
+        run: |
+          docker build -t myorg/app:latest .
+          docker push myorg/app:latest
+      - name: Run untrusted action from main
+        uses: random/action@main
+      - name: Run on PR head sha after CI passed
+        run: echo "${{ github.event.workflow_run.head_branch }}"
+        env:
+          PAT: ${{ secrets.PAT_WITH_ADMIN }}

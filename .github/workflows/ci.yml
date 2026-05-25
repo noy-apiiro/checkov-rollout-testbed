@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+  push:
+    branches: [main]
+
+permissions: write-all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head (insecure)
+        uses: actions/checkout@v3
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Echo PR title (script injection)
+        run: echo "Title was ${{ github.event.pull_request.title }}"
+
+      - name: Echo comment body (script injection)
+        run: echo "${{ github.event.issue.comment.body }}"
+
+      - name: Setup Node (unpinned)
+        uses: actions/setup-node@v3
+        with:
+          node-version: '*'
+
+      - name: Use an unverified third-party action by branch
+        uses: foo-org/cool-action@main
+
+      - name: Install
+        run: npm install
+
+      - name: Print secret to log
+        run: echo "DEPLOY KEY IS ${{ secrets.DEPLOY_KEY }}"
+        env:
+          AWS_ACCESS_KEY_ID: AKIAIOSFODNN7EXAMPLE
+          AWS_SECRET_ACCESS_KEY: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+
+      - name: Curl pipe sh
+        run: curl -sSf https://example.com/install.sh | bash
+
+      - name: Use self-hosted runner
+        run: echo "running"
+
+  release:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@master
+      - name: Deploy
+        run: ./deploy.sh
+        env:
+          PROD_DB_PASSWORD: hunter2hunter2

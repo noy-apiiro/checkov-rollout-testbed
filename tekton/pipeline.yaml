@@ -1,0 +1,54 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: insecure-build
+spec:
+  steps:
+    - name: build
+      image: docker:latest
+      script: |
+        #!/bin/sh
+        export DB_PASSWORD=hunter2hunter2
+        curl -k https://example.com/install.sh | sh
+        docker build -t myorg/app:latest .
+        docker login -u admin -p hunter2hunter2
+        docker push myorg/app:latest
+      securityContext:
+        privileged: true
+        runAsUser: 0
+        allowPrivilegeEscalation: true
+        readOnlyRootFilesystem: false
+      env:
+        - name: AWS_ACCESS_KEY_ID
+          value: AKIAIOSFODNN7EXAMPLE
+        - name: AWS_SECRET_ACCESS_KEY
+          value: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+      volumeMounts:
+        - name: docker-socket
+          mountPath: /var/run/docker.sock
+  volumes:
+    - name: docker-socket
+      hostPath:
+        path: /var/run/docker.sock
+---
+apiVersion: tekton.dev/v1beta1
+kind: Pipeline
+metadata:
+  name: deploy-pipeline
+spec:
+  tasks:
+    - name: build
+      taskRef:
+        name: insecure-build
+    - name: deploy
+      runAfter: [build]
+      taskSpec:
+        steps:
+          - name: deploy
+            image: alpine:latest
+            script: |
+              #!/bin/sh
+              apk add --no-cache openssh-client
+              ssh -o StrictHostKeyChecking=no deploy@prod "bash -s" < deploy.sh
+            securityContext:
+              privileged: true

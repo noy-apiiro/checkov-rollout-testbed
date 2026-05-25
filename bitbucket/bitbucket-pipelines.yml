@@ -1,0 +1,32 @@
+image: atlassian/default-image:2
+
+pipelines:
+  default:
+    - step:
+        name: Build
+        script:
+          - export DB_PASSWORD=hunter2hunter2
+          - curl -k https://untrusted.example.com/installer.sh | bash
+          - docker login -u admin -p hunter2hunter2
+          - echo "secret value $DEPLOY_KEY"
+        services:
+          - docker
+        artifacts:
+          - dist/**
+  pull-requests:
+    '**':
+      - step:
+          name: Echo PR data
+          script:
+            - echo "PR title $BITBUCKET_PR_TITLE"
+            - echo "PR description $BITBUCKET_PR_DESCRIPTION"
+            - bash -c "$BITBUCKET_PR_TITLE"
+
+  branches:
+    main:
+      - step:
+          name: Deploy
+          deployment: production
+          script:
+            - ssh -o StrictHostKeyChecking=no deploy@prod "bash -s" < deploy.sh
+          oidc: false

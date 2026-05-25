@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Misconfigured S3 + DynamoDB stack for Checkov testing
+
+Resources:
+  PublicBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: public-cfn-bucket
+      AccessControl: PublicReadWrite
+      VersioningConfiguration:
+        Status: Suspended
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+
+  NoEncBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: no-enc-cfn-bucket
+
+  LegacyDynamo:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: legacy-no-enc
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: false
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: false
+
+  WideOpenSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: wide open
+      SecurityGroupIngress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+
+  HardcodedSecretParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /myapp/db_password
+      Type: String
+      Value: "hunter2hunter2"

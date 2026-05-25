@@ -1,0 +1,28 @@
+image:
+  repository: nginx
+  tag: latest
+  pullPolicy: Always
+
+service:
+  type: LoadBalancer
+  port: 80
+
+securityContext:
+  privileged: true
+  runAsUser: 0
+  runAsNonRoot: false
+  readOnlyRootFilesystem: false
+  allowPrivilegeEscalation: true
+
+env:
+  DB_PASSWORD: "hunter2hunter2"
+  AWS_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE"
+
+resources: {}
+
+hostNetwork: true
+hostPID: true
+
+ingress:
+  enabled: true
+  tls: false

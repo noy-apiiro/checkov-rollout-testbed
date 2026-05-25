@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "resources": [
+    {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2021-04-01",
+      "name": "insecureregistry",
+      "location": "eastus",
+      "sku": {"name": "Standard_LRS"},
+      "kind": "StorageV2",
+      "properties": {
+        "supportsHttpsTrafficOnly": false,
+        "minimumTlsVersion": "TLS1_0",
+        "allowBlobPublicAccess": true,
+        "allowSharedKeyAccess": true,
+        "networkAcls": {
+          "defaultAction": "Allow",
+          "bypass": "AzureServices"
+        },
+        "encryption": {
+          "services": {
+            "blob": {"enabled": false},
+            "file": {"enabled": false}
+          },
+          "keySource": "Microsoft.Storage"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.KeyVault/vaults",
+      "apiVersion": "2021-10-01",
+      "name": "weak-kv",
+      "location": "eastus",
+      "properties": {
+        "tenantId": "00000000-0000-0000-0000-000000000000",
+        "sku": {"family": "A", "name": "standard"},
+        "enableSoftDelete": false,
+        "enablePurgeProtection": false,
+        "enabledForDeployment": true,
+        "enabledForTemplateDeployment": true,
+        "enabledForDiskEncryption": false,
+        "networkAcls": {
+          "defaultAction": "Allow",
+          "bypass": "None"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites",
+      "apiVersion": "2021-02-01",
+      "name": "weakapp",
+      "location": "eastus",
+      "properties": {
+        "httpsOnly": false,
+        "clientCertEnabled": false,
+        "siteConfig": {
+          "minTlsVersion": "1.0",
+          "ftpsState": "AllAllowed",
+          "http20Enabled": false,
+          "use32BitWorkerProcess": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terragrunt-cache/
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
