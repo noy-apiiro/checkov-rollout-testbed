@@ -1,14 +1,14 @@
 image:
   repository: nginx
   tag: latest
-  pullPolicy: Always
+  pullPolicy: Never
 
 service:
   type: LoadBalancer
   port: 80
 
 securityContext:
-  privileged: true
+  privileged: false
   runAsUser: 0
   runAsNonRoot: false
   readOnlyRootFilesystem: false
