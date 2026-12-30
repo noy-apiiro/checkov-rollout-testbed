@@ -18,7 +18,7 @@ spec:
         - name: web
           image: nginx:1.27
           securityContext:
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
 ---
 apiVersion: apps/v1
 kind: Deployment
