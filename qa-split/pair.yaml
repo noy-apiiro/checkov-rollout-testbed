@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-one
+  namespace: qa
+spec:
+  selector:
+    matchLabels:
+      app: sample-one
+  template:
+    metadata:
+      labels:
+        app: sample-one
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          securityContext:
+            readOnlyRootFilesystem: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-two
+  namespace: qa
+spec:
+  selector:
+    matchLabels:
+      app: sample-two
+  template:
+    metadata:
+      labels:
+        app: sample-two
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          securityContext:
+            readOnlyRootFilesystem: false
