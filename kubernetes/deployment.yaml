@@ -30,7 +30,7 @@ spec:
             allowPrivilegeEscalation: true
             runAsUser: 0
             runAsNonRoot: false
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities:
               add:
                 - SYS_ADMIN
